@@ -90,35 +90,51 @@ function _min_dist_to_holes(px, py) =
 _center_x = tray_width  / 2;
 _center_y = tray_length / 2;
 
-// Option A: single rod at dead centre
+// Option A: single rod at dead centre (only possible when cols or rows is even)
 _center_rod_ok = _min_dist_to_holes(_center_x, _center_y) >= _min_rod_hole_dist;
 
-// Option B: two rods flanking the centre along X (width-wise)
+// Option B: two rods on a diagonal through the centre
+//           (best when both cols and rows are odd, so the dead centre has a hole)
+_odd_both = (_cols % 2 == 1) && (_rows % 2 == 1);
+_diag_offset = tray_paintbrush_hole_spacing / 2;
+_diag1 = [_center_x - _diag_offset, _center_y - _diag_offset];
+_diag2 = [_center_x + _diag_offset, _center_y + _diag_offset];
+_diag_ok = (_min_dist_to_holes(_diag1[0], _diag1[1]) >= _min_rod_hole_dist)
+        && (_min_dist_to_holes(_diag2[0], _diag2[1]) >= _min_rod_hole_dist);
+
+// Option C: two rods flanking the centre along X (width-wise)
 _flank_offset = tray_paintbrush_hole_spacing / 2;
 _flank_x1 = [_center_x - _flank_offset, _center_y];
 _flank_x2 = [_center_x + _flank_offset, _center_y];
 _flank_x_ok = (_min_dist_to_holes(_flank_x1[0], _flank_x1[1]) >= _min_rod_hole_dist)
            && (_min_dist_to_holes(_flank_x2[0], _flank_x2[1]) >= _min_rod_hole_dist);
 
-// Option C: two rods flanking the centre along Y (length-wise)
+// Option D: two rods flanking the centre along Y (length-wise)
 _flank_y1 = [_center_x, _center_y - _flank_offset];
 _flank_y2 = [_center_x, _center_y + _flank_offset];
 _flank_y_ok = (_min_dist_to_holes(_flank_y1[0], _flank_y1[1]) >= _min_rod_hole_dist)
            && (_min_dist_to_holes(_flank_y2[0], _flank_y2[1]) >= _min_rod_hole_dist);
 
-// Pick the best option: centre → flank-X → flank-Y → none
-_center_rod_positions = _center_rod_ok
-    ? [[_center_x, _center_y]]
-    : (_flank_x_ok
-        ? [_flank_x1, _flank_x2]
-        : (_flank_y_ok
-            ? [_flank_y1, _flank_y2]
-            : []));
+// Priority: if odd×odd → diagonal first; otherwise → single centre first;
+//           then flank-X → flank-Y → none
+_center_rod_positions = (_odd_both && _diag_ok)
+    ? [_diag1, _diag2]
+    : (_center_rod_ok
+        ? [[_center_x, _center_y]]
+        : (!_odd_both && _diag_ok
+            ? [_diag1, _diag2]
+            : (_flank_x_ok
+                ? [_flank_x1, _flank_x2]
+                : (_flank_y_ok
+                    ? [_flank_y1, _flank_y2]
+                    : []))));
 
-_center_rod_label = _center_rod_ok ? "1 centre rod"
+_center_rod_label = (_odd_both && _diag_ok) ? "2 rods diagonal centre"
+    : (_center_rod_ok ? "1 centre rod"
+    : (!_odd_both && _diag_ok ? "2 rods diagonal centre"
     : (_flank_x_ok ? "2 rods flanking centre (width-wise)"
     : (_flank_y_ok ? "2 rods flanking centre (length-wise)"
-    : "no centre rods (insufficient clearance)"));
+    : "no centre rods (insufficient clearance)"))));
 
 // Combined rod positions (corners + centre)
 _rod_positions = concat(_corner_rod_positions, _center_rod_positions);
