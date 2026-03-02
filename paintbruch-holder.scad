@@ -19,7 +19,7 @@ tray_paintbrush_hole_spacing     = 45;    // mm – centre-to-centre spacing bet
 
 tray_edge_radius                 = 10;    // mm – fillet radius on vertical edges of plate
 
-stand_height                     = 120;   // mm – total height of stand (both trays + gap between them)
+stand_height                     = 140;   // mm – total height of stand (both trays + gap between them)
 
 rod_diameter                     = 10;    // mm – diameter of each connecting rod
 rod_socket_depth                 = 8;    // mm – how deep the rod inserts into each tray
@@ -34,7 +34,7 @@ build_bottom_tray                = true;  // Whether to render the bottom tray
 build_connecting_rods            = true;  // Whether to render the connecting rods
 
 // Resolution
-$fn = 80;
+$fn = 180;
 
 // ---------------------------------------------------------------------------
 // 2. Derived Dimensions
