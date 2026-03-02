@@ -32,6 +32,7 @@ rod_hole_clearance               = 5;     // mm – minimum gap between rod sock
 build_top_tray                   = true;  // Whether to render the top tray
 build_bottom_tray                = true;  // Whether to render the bottom tray
 build_connecting_rods            = true;  // Whether to render the connecting rods
+build_one_lonely_rod             = false; // Render a single rod off to the side (for printing multiple copies)
 
 // Resolution
 $fn = 180;
@@ -239,5 +240,12 @@ if (build_top_tray)    translate([0, 0, stand_height - tray_thickness]) top_tray
 if (build_connecting_rods) {
     for (pos = _rod_positions)
         translate([pos[0], pos[1], tray_thickness - rod_socket_depth])
+            connecting_rod();
+}
+
+// Single rod for printing – placed off to the side, lying on its flat.
+if (build_one_lonely_rod) {
+    translate([tray_width + 20, 0, 0])
+        rotate([0, -90, 0])
             connecting_rod();
 }
