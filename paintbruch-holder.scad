@@ -31,7 +31,7 @@ rod_hole_clearance               = 5;     // mm – minimum gap between rod sock
 // Build flags
 build_top_tray                   = true;  // Whether to render the top tray
 build_bottom_tray                = true;  // Whether to render the bottom tray
-build_connecting_rods            = true;  // Whether to render the connecting rods
+build_connecting_rods            = false;  // Whether to render the connecting rods
 
 // Resolution
 $fn = 180;
@@ -106,7 +106,8 @@ module rounded_rect(size, r) {
 // ---------------------------------------------------------------------------
 
 /// A tray plate: rounded-corner rectangle with paintbrush holes and rod sockets.
-module tray() {
+/// @param socket_from_top  if true, rod sockets open from the top face; if false, from the bottom.
+module tray(socket_from_top = false) {
     difference() {
         // --- Solid tray plate ---
         rounded_rect([tray_width, tray_length, tray_thickness], tray_edge_radius);
@@ -126,21 +127,25 @@ module tray() {
                              h  = tray_thickness + 0.02);
         }
 
-        // --- Rod sockets (blind holes from underside) ---
+        // --- Rod sockets (blind holes) ---
+        _socket_z = socket_from_top
+                    ? tray_thickness - rod_socket_depth
+                    : -0.01;
+        _socket_h = rod_socket_depth + 0.01;
         for (pos = _rod_positions)
-            translate([pos[0], pos[1], -0.01])
-                cylinder(d = _rod_socket_d, h = rod_socket_depth + 0.01);
+            translate([pos[0], pos[1], _socket_z])
+                cylinder(d = _rod_socket_d, h = _socket_h);
     }
 }
 
-/// The top drying tray.
+/// The top drying tray (rod sockets open from the bottom).
 module top_tray() {
-    tray();
+    tray(socket_from_top = false);
 }
 
-/// The bottom tray.
+/// The bottom tray (rod sockets open from the top).
 module bottom_tray() {
-    tray();
+    tray(socket_from_top = true);
 }
 
 /// A single connecting rod, printed on its side with a flat edge for bed adhesion.
