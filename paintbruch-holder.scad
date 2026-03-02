@@ -21,9 +21,17 @@ tray_edge_radius                 = 10;    // mm – fillet radius on vertical ed
 
 stand_height                     = 150;   // mm – total height of stand (both trays + gap between them)
 
+rod_diameter                     = 10;    // mm – diameter of each connecting rod
+rod_socket_depth                 = 10;    // mm – how deep the rod inserts into each tray
+rod_clearance                    = 0.3;   // mm – extra clearance on socket diameter for snug fit
+rod_corner_inset                 = 15;    // mm – distance from tray corner to rod centre
+rod_flat_width                   = 0.6;   // mm – flat slice off one side for build-plate adhesion
+rod_hole_clearance               = 5;     // mm – minimum gap between rod socket edge and paintbrush hole edge
+
 // Build flags
 build_top_tray                   = true;  // Whether to render the top tray
 build_bottom_tray                = true;  // Whether to render the bottom tray
+build_connecting_rods            = true;  // Whether to render the connecting rods
 
 // Resolution
 $fn = 180;
@@ -54,10 +62,26 @@ _grid_origin_y = (tray_length - _grid_length) / 2;
 // Gap between the two trays (stand_height minus both tray thicknesses)
 _tray_gap = stand_height - 2 * tray_thickness;
 
+// Connecting rod dimensions
+_rod_length = _tray_gap + 2 * rod_socket_depth;   // Full rod length (gap + both insertions)
+_rod_socket_d = rod_diameter + rod_clearance;      // Socket bore diameter
+
+// Corner rod centre positions [x, y] – inset from each corner of the tray
+_rod_positions = [
+    [rod_corner_inset,                  rod_corner_inset],
+    [tray_width - rod_corner_inset,     rod_corner_inset],
+    [tray_width - rod_corner_inset,     tray_length - rod_corner_inset],
+    [rod_corner_inset,                  tray_length - rod_corner_inset]
+];
+
+// Minimum centre-to-centre distance between a rod socket and a paintbrush hole
+_min_rod_hole_dist = _rod_socket_d / 2 + tray_paintbrush_hole_diameter / 2 + rod_hole_clearance;
+
 // Echo the computed layout for quick reference
 echo(str("Paintbrush holes: ", _cols, " × ", _rows,
          " = ", _cols * _rows, " holes"));
 echo(str("Tray gap: ", _tray_gap, " mm"));
+echo(str("Rod length: ", _rod_length, " mm"));
 
 // ---------------------------------------------------------------------------
 // 3. Helper / Utility Modules
@@ -81,21 +105,31 @@ module rounded_rect(size, r) {
 // 4. Component Modules
 // ---------------------------------------------------------------------------
 
-/// A tray plate: rounded-corner rectangle with a grid of paintbrush holes.
+/// A tray plate: rounded-corner rectangle with paintbrush holes and rod sockets.
 module tray() {
     difference() {
         // --- Solid tray plate ---
         rounded_rect([tray_width, tray_length, tray_thickness], tray_edge_radius);
 
-        // --- Paintbrush holes ---
+        // --- Paintbrush holes (skip any that are too close to a rod socket) ---
         for (col = [0 : _cols - 1], row = [0 : _rows - 1]) {
             cx = _grid_origin_x + col * tray_paintbrush_hole_spacing;
             cy = _grid_origin_y + row * tray_paintbrush_hole_spacing;
 
-            translate([cx, cy, -0.01])
-                cylinder(d  = tray_paintbrush_hole_diameter,
-                         h  = tray_thickness + 0.02);
+            // Closest distance from this hole centre to any rod centre
+            _closest = min([for (pos = _rod_positions)
+                            norm([cx - pos[0], cy - pos[1]])]);
+
+            if (_closest >= _min_rod_hole_dist)
+                translate([cx, cy, -0.01])
+                    cylinder(d  = tray_paintbrush_hole_diameter,
+                             h  = tray_thickness + 0.02);
         }
+
+        // --- Rod sockets (blind holes from underside) ---
+        for (pos = _rod_positions)
+            translate([pos[0], pos[1], -0.01])
+                cylinder(d = _rod_socket_d, h = rod_socket_depth + 0.01);
     }
 }
 
@@ -104,9 +138,24 @@ module top_tray() {
     tray();
 }
 
-/// The bottom tray (identical to the top tray for now).
+/// The bottom tray.
 module bottom_tray() {
     tray();
+}
+
+/// A single connecting rod, printed on its side with a flat edge for bed adhesion.
+/// The rod is oriented along Z (standing up) for assembly reference;
+/// when printed it should be laid on the flat side.
+module connecting_rod() {
+    difference() {
+        // Full cylinder rod
+        cylinder(d = rod_diameter, h = _rod_length);
+
+        // Slice a flat along the full length for build-plate adhesion when
+        // printed on its side.  The flat is cut from one edge of the rod.
+        translate([rod_diameter / 2 - rod_flat_width, -rod_diameter, -0.01])
+            cube([rod_diameter, rod_diameter * 2, _rod_length + 0.02]);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -115,3 +164,11 @@ module bottom_tray() {
 
 if (build_bottom_tray) bottom_tray();
 if (build_top_tray)    translate([0, 0, stand_height - tray_thickness]) top_tray();
+
+// Connecting rods – positioned between the trays in the assembly view.
+// For actual printing, export each rod individually (lying on the flat side).
+if (build_connecting_rods) {
+    for (pos = _rod_positions)
+        translate([pos[0], pos[1], tray_thickness - rod_socket_depth])
+            connecting_rod();
+}
