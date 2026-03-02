@@ -11,7 +11,7 @@
 
 tray_width                       = 240;   // mm – overall tray width  (X axis)
 tray_length                      = 190;   // mm – overall tray length (Y axis)
-tray_thickness                   = 12;    // mm – tray plate thickness (Z axis)
+tray_thickness                   = 10;    // mm – tray plate thickness (Z axis)
 
 tray_paintbrush_hole_diameter    = 35;    // mm – diameter of each paintbrush hole
 tray_paintbrush_hole_edge_margin = 10;    // mm – minimum distance from hole edge to tray edge
@@ -23,7 +23,7 @@ stand_height                     = 150;   // mm – total height of stand (both 
 
 rod_diameter                     = 10;    // mm – diameter of each connecting rod
 rod_socket_depth                 = 10;    // mm – how deep the rod inserts into each tray
-rod_clearance                    = 0.3;   // mm – extra clearance on socket diameter for snug fit
+rod_socket_clearance             = 0.3;   // mm – extra clearance on socket diameter for snug fit
 rod_corner_inset                 = 15;    // mm – distance from tray corner to rod centre
 rod_flat_width                   = 0.6;   // mm – flat slice off one side for build-plate adhesion
 rod_hole_clearance               = 5;     // mm – minimum gap between rod socket edge and paintbrush hole edge
@@ -31,7 +31,7 @@ rod_hole_clearance               = 5;     // mm – minimum gap between rod sock
 // Build flags
 build_top_tray                   = true;  // Whether to render the top tray
 build_bottom_tray                = true;  // Whether to render the bottom tray
-build_connecting_rods            = false;  // Whether to render the connecting rods
+build_connecting_rods            = true;  // Whether to render the connecting rods
 
 // Resolution
 $fn = 180;
@@ -64,10 +64,10 @@ _tray_gap = stand_height - 2 * tray_thickness;
 
 // Connecting rod dimensions
 _rod_length = _tray_gap + 2 * rod_socket_depth;   // Full rod length (gap + both insertions)
-_rod_socket_d = rod_diameter + rod_clearance;      // Socket bore diameter
+_rod_socket_d = rod_diameter + rod_socket_clearance; // Socket bore diameter
 
 // Corner rod centre positions [x, y] – inset from each corner of the tray
-_rod_positions = [
+_corner_rod_positions = [
     [rod_corner_inset,                  rod_corner_inset],
     [tray_width - rod_corner_inset,     rod_corner_inset],
     [tray_width - rod_corner_inset,     tray_length - rod_corner_inset],
@@ -77,11 +77,59 @@ _rod_positions = [
 // Minimum centre-to-centre distance between a rod socket and a paintbrush hole
 _min_rod_hole_dist = _rod_socket_d / 2 + tray_paintbrush_hole_diameter / 2 + rod_hole_clearance;
 
+// --- Centre rod computation ---
+// Helper: minimum distance from a point to any paintbrush hole centre
+function _min_dist_to_holes(px, py) =
+    (_cols > 0 && _rows > 0)
+    ? min([for (col = [0 : _cols - 1], row = [0 : _rows - 1])
+           let(cx = _grid_origin_x + col * tray_paintbrush_hole_spacing,
+               cy = _grid_origin_y + row * tray_paintbrush_hole_spacing)
+           norm([cx - px, cy - py])])
+    : _min_rod_hole_dist * 2;   // no holes → always clears
+
+_center_x = tray_width  / 2;
+_center_y = tray_length / 2;
+
+// Option A: single rod at dead centre
+_center_rod_ok = _min_dist_to_holes(_center_x, _center_y) >= _min_rod_hole_dist;
+
+// Option B: two rods flanking the centre along X (width-wise)
+_flank_offset = tray_paintbrush_hole_spacing / 2;
+_flank_x1 = [_center_x - _flank_offset, _center_y];
+_flank_x2 = [_center_x + _flank_offset, _center_y];
+_flank_x_ok = (_min_dist_to_holes(_flank_x1[0], _flank_x1[1]) >= _min_rod_hole_dist)
+           && (_min_dist_to_holes(_flank_x2[0], _flank_x2[1]) >= _min_rod_hole_dist);
+
+// Option C: two rods flanking the centre along Y (length-wise)
+_flank_y1 = [_center_x, _center_y - _flank_offset];
+_flank_y2 = [_center_x, _center_y + _flank_offset];
+_flank_y_ok = (_min_dist_to_holes(_flank_y1[0], _flank_y1[1]) >= _min_rod_hole_dist)
+           && (_min_dist_to_holes(_flank_y2[0], _flank_y2[1]) >= _min_rod_hole_dist);
+
+// Pick the best option: centre → flank-X → flank-Y → none
+_center_rod_positions = _center_rod_ok
+    ? [[_center_x, _center_y]]
+    : (_flank_x_ok
+        ? [_flank_x1, _flank_x2]
+        : (_flank_y_ok
+            ? [_flank_y1, _flank_y2]
+            : []));
+
+_center_rod_label = _center_rod_ok ? "1 centre rod"
+    : (_flank_x_ok ? "2 rods flanking centre (width-wise)"
+    : (_flank_y_ok ? "2 rods flanking centre (length-wise)"
+    : "no centre rods (insufficient clearance)"));
+
+// Combined rod positions (corners + centre)
+_rod_positions = concat(_corner_rod_positions, _center_rod_positions);
+
 // Echo the computed layout for quick reference
 echo(str("Paintbrush holes: ", _cols, " × ", _rows,
          " = ", _cols * _rows, " holes"));
 echo(str("Tray gap: ", _tray_gap, " mm"));
 echo(str("Rod length: ", _rod_length, " mm"));
+echo(str("Centre rods: ", _center_rod_label));
+echo(str("Total rods: ", len(_rod_positions)));
 
 // ---------------------------------------------------------------------------
 // 3. Helper / Utility Modules
