@@ -10,7 +10,7 @@
 // ---------------------------------------------------------------------------
 
 tray_width                       = 240;   // mm – overall tray width  (X axis)
-tray_length                      = 190;   // mm – overall tray length (Y axis)
+tray_length                      = 240;   // mm – overall tray length (Y axis)
 tray_thickness                   = 10;    // mm – tray plate thickness (Z axis)
 
 tray_paintbrush_hole_diameter    = 35;    // mm – diameter of each paintbrush hole
@@ -19,10 +19,10 @@ tray_paintbrush_hole_spacing     = 45;    // mm – centre-to-centre spacing bet
 
 tray_edge_radius                 = 10;    // mm – fillet radius on vertical edges of plate
 
-stand_height                     = 150;   // mm – total height of stand (both trays + gap between them)
+stand_height                     = 120;   // mm – total height of stand (both trays + gap between them)
 
 rod_diameter                     = 10;    // mm – diameter of each connecting rod
-rod_socket_depth                 = 10;    // mm – how deep the rod inserts into each tray
+rod_socket_depth                 = 8;    // mm – how deep the rod inserts into each tray
 rod_socket_clearance             = 0.3;   // mm – extra clearance on socket diameter for snug fit
 rod_corner_inset                 = 15;    // mm – distance from tray corner to rod centre
 rod_flat_width                   = 0.6;   // mm – flat slice off one side for build-plate adhesion
@@ -34,7 +34,7 @@ build_bottom_tray                = true;  // Whether to render the bottom tray
 build_connecting_rods            = true;  // Whether to render the connecting rods
 
 // Resolution
-$fn = 180;
+$fn = 80;
 
 // ---------------------------------------------------------------------------
 // 2. Derived Dimensions
