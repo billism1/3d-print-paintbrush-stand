@@ -24,7 +24,7 @@ stand_height                     = 140;   // mm – total height of stand (both 
 rod_diameter                     = 10;    // mm – diameter of each connecting rod
 rod_socket_depth                 = 8;    // mm – how deep the rod inserts into each tray
 rod_socket_clearance             = 0.3;   // mm – extra clearance on socket diameter for snug fit
-rod_corner_inset                 = 15;    // mm – distance from tray corner to rod centre
+rod_corner_inset                 = 12;    // mm – distance from tray corner to rod centre
 rod_flat_width                   = 0.6;   // mm – flat slice off one side for build-plate adhesion
 rod_hole_clearance               = 2;     // mm – minimum gap between rod socket edge and paintbrush hole edge
 
