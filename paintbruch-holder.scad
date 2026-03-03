@@ -10,10 +10,10 @@
 // ---------------------------------------------------------------------------
 
 tray_width                       = 240;   // mm – overall tray width  (X axis)
-tray_length                      = 240;   // mm – overall tray length (Y axis)
-tray_thickness                   = 10;    // mm – tray plate thickness (Z axis)
+tray_length                      = 200;   // mm – overall tray length (Y axis)
+tray_thickness                   = 8;    // mm – tray plate thickness (Z axis)
 
-tray_paintbrush_hole_diameter    = 35;    // mm – diameter of each paintbrush hole
+tray_paintbrush_hole_diameter    = 30;    // mm – diameter of each paintbrush hole
 tray_paintbrush_hole_edge_margin = 10;    // mm – minimum distance from hole edge to tray edge
 tray_paintbrush_hole_spacing     = 45;    // mm – centre-to-centre spacing between holes
 
@@ -26,7 +26,7 @@ rod_socket_depth                 = 8;    // mm – how deep the rod inserts into
 rod_socket_clearance             = 0.3;   // mm – extra clearance on socket diameter for snug fit
 rod_corner_inset                 = 15;    // mm – distance from tray corner to rod centre
 rod_flat_width                   = 0.6;   // mm – flat slice off one side for build-plate adhesion
-rod_hole_clearance               = 5;     // mm – minimum gap between rod socket edge and paintbrush hole edge
+rod_hole_clearance               = 2;     // mm – minimum gap between rod socket edge and paintbrush hole edge
 
 // Build flags
 build_top_tray                   = true;  // Whether to render the top tray
